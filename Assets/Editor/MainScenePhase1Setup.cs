@@ -1,0 +1,232 @@
+using OazukeDog.Core;
+using OazukeDog.Input;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace OazukeDog.Editor
+{
+    public static class MainScenePhase1Setup
+    {
+        private const string ScenePath = "Assets/Scenes/MainScene.unity";
+        private const string RootName = "Phase1Root";
+
+        [MenuItem("OazukeDog/Setup Phase 1 Scene")]
+        public static void Setup()
+        {
+            Scene scene = LoadScene();
+            GameObject oldRoot = GameObject.Find(RootName);
+            if (oldRoot != null)
+            {
+                Object.DestroyImmediate(oldRoot);
+            }
+
+            GameObject root = new GameObject(RootName);
+            Undo.RegisterCreatedObjectUndo(root, "Setup Phase 1 Scene");
+
+            GameObject managers = CreateChild(root, "Managers");
+            InputManager inputManager = managers.AddComponent<InputManager>();
+            ScreenManager screenManager = managers.AddComponent<ScreenManager>();
+
+            GameObject eventSystemObject = CreateChild(root, "EventSystem");
+            eventSystemObject.AddComponent<EventSystem>();
+            InputSystemUIInputModule uiInputModule = eventSystemObject.AddComponent<InputSystemUIInputModule>();
+            uiInputModule.AssignDefaultActions();
+
+            GameObject canvasObject = CreateChild(root, "Canvas");
+            Canvas canvas = canvasObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.pixelPerfect = true;
+            CanvasScaler scaler = canvasObject.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1080f, 1920f);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0.5f;
+            canvasObject.AddComponent<GraphicRaycaster>();
+
+            RectTransform safeAreaRoot = CreateRectChild(
+                canvasObject,
+                "SafeAreaRoot",
+                Vector2.zero,
+                Vector2.one);
+            safeAreaRoot.gameObject.AddComponent<SafeAreaFitter>();
+
+            GameObject title = CreateScreen(safeAreaRoot.gameObject, "TitlePanel", new Color(0.18f, 0.52f, 0.82f));
+            CreateText(title, "TitleLabel", "おあずけ！どっぐず（仮名）", 76, new Vector2(0f, 280f));
+            CreateText(title, "TitleHint", "上にスワイプ: スタート\n左: 遊び方 / 右: クレジット", 38, new Vector2(0f, 80f));
+
+            GameObject characterSelect = CreateScreen(
+                safeAreaRoot.gameObject,
+                "CharacterSelectPanel",
+                new Color(0.93f, 0.67f, 0.34f));
+            CreateText(characterSelect, "CharacterLabel", "キャラクター選択", 68, new Vector2(0f, 320f));
+            CreateText(
+                characterSelect,
+                "CharacterHint",
+                "仮キャラクター\n\n左右にスワイプ: 切替\n上にスワイプ: ゲーム開始",
+                40,
+                Vector2.zero);
+
+            GameObject game = CreateScreen(safeAreaRoot.gameObject, "GamePanel", new Color(0.35f, 0.72f, 0.48f));
+            CreateText(game, "GameLabel", "ゲーム画面", 72, new Vector2(0f, 260f));
+            CreateText(game, "GameHint", "Phase 1: 画面遷移の仮表示", 42, Vector2.zero);
+
+            GameObject result = CreateScreen(
+                safeAreaRoot.gameObject,
+                "ResultPanel",
+                new Color(0.75f, 0.38f, 0.52f));
+            CreateText(result, "ResultLabel", "リザルト", 76, new Vector2(0f, 280f));
+            CreateText(result, "ResultHint", "上にスワイプ: タイトルへ", 42, Vector2.zero);
+
+            GameObject credits = CreateOverlay(title, "CreditsOverlay", new Color(0.08f, 0.12f, 0.20f, 0.96f));
+            CreateText(credits, "CreditsText", "STAFF CREDITS\n\n制作メンバー", 50, Vector2.zero);
+
+            GameObject howToPlay = CreateOverlay(title, "HowToPlayOverlay", new Color(0.12f, 0.10f, 0.08f, 0.96f));
+            CreateText(
+                howToPlay,
+                "HowToPlayText",
+                "遊び方\n\nおやつを近づけ、\n食べそうになったら引っ込める。",
+                48,
+                Vector2.zero);
+
+            ConfigureScreenManager(
+                screenManager,
+                inputManager,
+                title,
+                characterSelect,
+                game,
+                result,
+                credits,
+                howToPlay);
+
+            title.SetActive(true);
+            characterSelect.SetActive(false);
+            game.SetActive(false);
+            result.SetActive(false);
+            credits.SetActive(false);
+            howToPlay.SetActive(false);
+
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+            PlayerSettings.allowedAutorotateToPortrait = true;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = false;
+            PlayerSettings.allowedAutorotateToLandscapeRight = false;
+
+            SetBuildScene();
+            EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+            EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
+            Selection.activeGameObject = root;
+            Debug.Log("Phase 1 scene setup completed.");
+        }
+
+        private static Scene LoadScene()
+        {
+            if (System.IO.File.Exists(ScenePath))
+            {
+                return EditorSceneManager.OpenScene(ScenePath);
+            }
+
+            return EditorSceneManager.NewScene(
+                NewSceneSetup.DefaultGameObjects,
+                NewSceneMode.Single);
+        }
+
+        private static void ConfigureScreenManager(
+            ScreenManager manager,
+            InputManager inputManager,
+            GameObject title,
+            GameObject characterSelect,
+            GameObject game,
+            GameObject result,
+            GameObject credits,
+            GameObject howToPlay)
+        {
+            SerializedObject serializedManager = new SerializedObject(manager);
+            serializedManager.FindProperty("inputManager").objectReferenceValue = inputManager;
+            serializedManager.FindProperty("titlePanel").objectReferenceValue = title;
+            serializedManager.FindProperty("characterSelectPanel").objectReferenceValue = characterSelect;
+            serializedManager.FindProperty("gamePanel").objectReferenceValue = game;
+            serializedManager.FindProperty("resultPanel").objectReferenceValue = result;
+            serializedManager.FindProperty("creditsOverlay").objectReferenceValue = credits;
+            serializedManager.FindProperty("howToPlayOverlay").objectReferenceValue = howToPlay;
+            serializedManager.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetBuildScene()
+        {
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene(ScenePath, true)
+            };
+        }
+
+        private static GameObject CreateChild(GameObject parent, string name)
+        {
+            GameObject child = new GameObject(name);
+            child.transform.SetParent(parent.transform, false);
+            return child;
+        }
+
+        private static GameObject CreateScreen(
+            GameObject parent,
+            string name,
+            Color color)
+        {
+            RectTransform rect = CreateRectChild(parent, name, Vector2.zero, Vector2.one);
+            Image image = rect.gameObject.AddComponent<Image>();
+            image.color = color;
+            return rect.gameObject;
+        }
+
+        private static GameObject CreateOverlay(
+            GameObject parent,
+            string name,
+            Color color)
+        {
+            GameObject overlay = CreateScreen(parent, name, color);
+            overlay.transform.SetAsLastSibling();
+            return overlay;
+        }
+
+        private static RectTransform CreateRectChild(
+            GameObject parent,
+            string name,
+            Vector2 anchorMin,
+            Vector2 anchorMax)
+        {
+            GameObject child = new GameObject(name, typeof(RectTransform));
+            child.transform.SetParent(parent.transform, false);
+            RectTransform rect = child.GetComponent<RectTransform>();
+            rect.anchorMin = anchorMin;
+            rect.anchorMax = anchorMax;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            return rect;
+        }
+
+        private static Text CreateText(
+            GameObject parent,
+            string name,
+            string content,
+            int fontSize,
+            Vector2 position)
+        {
+            RectTransform rect = CreateRectChild(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f));
+            rect.sizeDelta = new Vector2(940f, 600f);
+            rect.anchoredPosition = position;
+
+            Text text = rect.gameObject.AddComponent<Text>();
+            text.text = content;
+            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            text.fontSize = fontSize;
+            text.alignment = TextAnchor.MiddleCenter;
+            text.color = Color.white;
+            text.supportRichText = false;
+            return text;
+        }
+    }
+}
