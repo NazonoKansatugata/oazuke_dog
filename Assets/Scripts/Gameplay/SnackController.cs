@@ -100,6 +100,18 @@ namespace OazukeDog.Gameplay
             SetStatus("おやつをタッチして掴む");
         }
 
+        public void CaptureByBite()
+        {
+            if (IsResolving)
+            {
+                return;
+            }
+
+            IsHeld = false;
+            ReachedMouth?.Invoke();
+            resolveRoutine = StartCoroutine(ResolveFailure(SnackReleaseOutcome.Eaten));
+        }
+
         private void HandleScreenChanged(ScreenId previous, ScreenId current)
         {
             if (current == ScreenId.Game)

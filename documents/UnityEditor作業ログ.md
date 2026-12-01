@@ -312,3 +312,158 @@ EditModeテストは14件中14件成功。
 Phase 2で実装したキャラクター切替の縮小演出は意図した仕様と異なる。  
 後で、全キャラクターが円周上に並び、横のキャラクターが中央へ回り込むカルーセル演出へ変更する。
 
+## 2026-12-01: Phase 4 距離・難易度
+
+### 自動で作成・変更されたもの
+
+- `Assets/Scripts/Difficulty/DangerLevel.cs`
+- `Assets/Scripts/Difficulty/DifficultyRules.cs`
+- `Assets/Scripts/Difficulty/DifficultyConfig.cs`
+- `Assets/Scripts/Difficulty/DifficultyManager.cs`
+- `Assets/ScriptableObjects/Difficulty/DefaultDifficulty.asset`
+- 危険度、噛みつき猶予、経過時間の表示
+- 距離境界、時間倍率、最低猶予、追撃地点のEditModeテスト
+
+### Unity Editorで必要な操作
+
+1. Unityでプロジェクトを開く。
+2. `Assets/Scenes/MainScene.unity` を開く。
+3. Hierarchyの `Phase1Root > Managers` に `DifficultyManager` があることを確認する。
+4. GamePanelに以下の表示があることを確認する。
+   - `DangerText`
+   - `DelayText`
+   - `ElapsedText`
+5. `Assets/ScriptableObjects/Difficulty/DefaultDifficulty.asset` を選択し、調整値を確認する。
+6. 再生成する場合は `OazukeDog > Setup Phase 1 Scene` を実行してSceneを保存する。
+
+### Inspector設定
+
+自動設定済み。
+
+#### DifficultyManager
+
+- Screen Manager
+- Snack Controller
+- Difficulty Config
+- Danger Text
+- Delay Text
+- Elapsed Text
+
+#### DefaultDifficulty
+
+- Base Delays: `1.5, 1.0, 0.7, 0.5`
+- Elapsed Thresholds: `15, 30, 45, 60`
+- Elapsed Multipliers: `1.0, 0.9, 0.8, 0.7, 0.6`
+- Minimum Delay: `0.25`
+- Follow-up Distance Step: `20`
+- Follow-up Stop Distance: `20`
+
+Inspectorの値を変更すると、コード変更なしで猶予時間と追撃地点を調整できる。
+
+### Animator / Input System / Asset設定
+
+- Animator設定はPhase 4では追加しない。
+- 危険度に応じた犬の表情・攻撃演出はPhase 5で接続する。
+- Input Systemの変更は不要。
+- 経過時間と難易度表示はUI Textの仮表示。
+
+### 確認手順
+
+1. MainSceneをPlay Modeで開始する。
+2. タイトルからゲーム画面へ進む。
+3. 距離0では「安全地帯」「噛みつき: なし」と表示される。
+4. おやつを距離21、41、61、81へ移動し、危険度が切り替わることを確認する。
+5. 距離帯に応じて噛みつき猶予が `1.5 / 1.0 / 0.7 / 0.5` 秒へ変化することを確認する。
+6. 15秒ごとに経過時間倍率が反映され、猶予時間が短くなることを確認する。
+7. 猶予時間がMinimum Delay `0.25` 秒未満にならないことを確認する。
+8. 距離100では口の中扱いになり、おやつ操作の失敗演出へ移る。
+9. ゲーム終了後に再度ゲーム画面へ戻ると、経過時間が0へリセットされる。
+
+### 検証結果
+
+- Unity 6でコンパイル成功
+- Phase 4を含むScene生成成功
+- EditModeテスト: 72件中72件成功
+
+## 2026-12-01: Phase 5 噛みつき・連続追撃
+
+### 自動で作成・変更されたもの
+
+- `Assets/Scripts/Characters/BiteState.cs`
+- `Assets/Scripts/Characters/BiteAttackModel.cs`
+- `Assets/Scripts/Characters/CharacterBiteController.cs`
+- 犬の仮飛びつき・復帰演出
+- 予備動作タイマー
+- 口到達時の捕獲・回避判定
+- 連続追撃
+- 距離0・Round成功・ゲームオーバー時の攻撃リセット
+- 攻撃状態表示
+- 噛みつきモデルのEditModeテスト
+
+### Unity Editorで必要な操作
+
+1. Unityでプロジェクトを開く。
+2. `Assets/Scenes/MainScene.unity` を開く。
+3. Hierarchyの `Phase1Root > Managers` に `CharacterBiteController` があることを確認する。
+4. GamePanelに `AttackText` があることを確認する。
+5. 再生成する場合は `OazukeDog > Setup Phase 1 Scene` を実行してSceneを保存する。
+
+通常はSceneへ反映済みのため、メニュー実行不要。
+
+### Inspector設定
+
+自動設定済み。
+
+#### CharacterBiteController
+
+- Screen Manager
+- Snack Controller
+- Difficulty Manager
+- Character Visual: ゲーム画面の選択犬
+- Attack Text
+- Follow-up Chance: `0.45`
+- Maximum Attack Stages: `4`
+- Lunge Duration: `0.28`
+- Lunge Distance: `70`
+- Recovery Duration: `0.20`
+
+### Animator / Animation Event設定
+
+現在はコードTweenによる飛びつきの仮演出。
+
+実素材のAnimatorを作成した後、噛みつきAnimationの犬の口がおやつへ到達するフレームにAnimation Eventを追加し、以下を指定する。
+
+```text
+Function: OnBiteImpact
+Object: CharacterBiteController付きGameObject
+```
+
+Animation Event導入時は、同じ到達タイミングで `LungeRoutine` の自動判定も無効化する。  
+詳細はアニメーション制作時に調整する。
+
+### 確認手順
+
+1. MainSceneをPlay Modeで開始する。
+2. タイトルからゲーム画面へ進む。
+3. おやつを距離21以上へ動かす。
+4. `AttackText` に猶予時間が表示され、終了後に犬が飛びつくことを確認する。
+5. 飛びつき地点より手前へ引っ込めると「攻撃回避」になることを確認する。
+6. 回避後、ランダムで次の攻撃地点が20手前になることを確認する。
+7. 距離80から開始した場合、最大で `80 → 60 → 40 → 20` の追撃になることを確認する。
+8. 口到達時におやつが攻撃地点以上なら食べられてリザルトへ遷移する。
+9. おやつを距離0へ戻して離すと成功になり、攻撃段階がリセットされる。
+10. 途中離し・距離100・犬の捕獲後にリザルトへ進むことを確認する。
+
+### 検証結果
+
+- Unity 6でコンパイル成功
+- Phase 5を含むScene生成成功
+- EditModeテスト: 86件中86件成功
+
+### 調整メモ
+
+- 追撃確率は仮値 `0.45`
+- 最大攻撃段階は仮値 `4`
+- 飛びつき表示と実際の素材アニメーションは今後同期調整する
+- Animation Event導入後もランダム追撃・攻撃段階管理は本実装を再利用する
+

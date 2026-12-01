@@ -1,5 +1,6 @@
 using OazukeDog.Characters;
 using OazukeDog.Core;
+using OazukeDog.Difficulty;
 using OazukeDog.Gameplay;
 using OazukeDog.Input;
 using UnityEditor;
@@ -17,6 +18,7 @@ namespace OazukeDog.Editor
         private const string ScenePath = "Assets/Scenes/MainScene.unity";
         private const string RootName = "Phase1Root";
         private const string CharacterFolder = "Assets/ScriptableObjects/Characters";
+        private const string DifficultyFolder = "Assets/ScriptableObjects/Difficulty";
 
         [MenuItem("OazukeDog/Setup Phase 1 Scene")]
         public static void Setup()
@@ -36,6 +38,8 @@ namespace OazukeDog.Editor
             ScreenManager screenManager = managers.AddComponent<ScreenManager>();
             CharacterSelectController characterController = managers.AddComponent<CharacterSelectController>();
             SnackController snackController = managers.AddComponent<SnackController>();
+            DifficultyManager difficultyManager = managers.AddComponent<DifficultyManager>();
+            CharacterBiteController biteController = managers.AddComponent<CharacterBiteController>();
 
             GameObject eventSystemObject = CreateChild(root, "EventSystem");
             eventSystemObject.AddComponent<EventSystem>();
@@ -133,6 +137,30 @@ namespace OazukeDog.Editor
                 "おやつをタッチして掴む",
                 34,
                 new Vector2(0f, -810f));
+            Text dangerText = CreateText(
+                game,
+                "DangerText",
+                "危険度: 安全地帯",
+                34,
+                new Vector2(0f, 700f));
+            Text delayText = CreateText(
+                game,
+                "DelayText",
+                "噛みつき: なし",
+                32,
+                new Vector2(0f, 640f));
+            Text elapsedText = CreateText(
+                game,
+                "ElapsedText",
+                "経過: 0.0秒",
+                32,
+                new Vector2(360f, 860f));
+            Text attackText = CreateText(
+                game,
+                "AttackText",
+                "待機中",
+                34,
+                new Vector2(0f, 580f));
 
             GameObject result = CreateScreen(
                 safeAreaRoot.gameObject,
@@ -180,6 +208,21 @@ namespace OazukeDog.Editor
                 mouthMarker,
                 distanceText,
                 snackStatus);
+            ConfigureDifficultyManager(
+                difficultyManager,
+                screenManager,
+                snackController,
+                CreateDifficultyConfig(),
+                dangerText,
+                delayText,
+                elapsedText);
+            ConfigureBiteController(
+                biteController,
+                screenManager,
+                snackController,
+                difficultyManager,
+                gameVisual.rectTransform,
+                attackText);
 
             title.SetActive(true);
             characterSelect.SetActive(false);
@@ -198,7 +241,7 @@ namespace OazukeDog.Editor
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
             Selection.activeGameObject = root;
-            Debug.Log("Phase 1 through Phase 3 scene setup completed.");
+            Debug.Log("Phase 1 through Phase 5 scene setup completed.");
         }
 
         private static Scene LoadScene()
@@ -331,6 +374,65 @@ namespace OazukeDog.Editor
             serialized.FindProperty("mouthMarker").objectReferenceValue = mouthMarker;
             serialized.FindProperty("distanceText").objectReferenceValue = distanceText;
             serialized.FindProperty("statusText").objectReferenceValue = statusText;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static DifficultyConfig CreateDifficultyConfig()
+        {
+            if (!AssetDatabase.IsValidFolder("Assets/ScriptableObjects"))
+            {
+                AssetDatabase.CreateFolder("Assets", "ScriptableObjects");
+            }
+
+            if (!AssetDatabase.IsValidFolder(DifficultyFolder))
+            {
+                AssetDatabase.CreateFolder("Assets/ScriptableObjects", "Difficulty");
+            }
+
+            const string assetPath = DifficultyFolder + "/DefaultDifficulty.asset";
+            DifficultyConfig config = AssetDatabase.LoadAssetAtPath<DifficultyConfig>(assetPath);
+            if (config == null)
+            {
+                config = ScriptableObject.CreateInstance<DifficultyConfig>();
+                AssetDatabase.CreateAsset(config, assetPath);
+            }
+
+            return config;
+        }
+
+        private static void ConfigureDifficultyManager(
+            DifficultyManager manager,
+            ScreenManager screenManager,
+            SnackController snackController,
+            DifficultyConfig config,
+            Text dangerText,
+            Text delayText,
+            Text elapsedText)
+        {
+            SerializedObject serialized = new SerializedObject(manager);
+            serialized.FindProperty("screenManager").objectReferenceValue = screenManager;
+            serialized.FindProperty("snackController").objectReferenceValue = snackController;
+            serialized.FindProperty("config").objectReferenceValue = config;
+            serialized.FindProperty("dangerText").objectReferenceValue = dangerText;
+            serialized.FindProperty("delayText").objectReferenceValue = delayText;
+            serialized.FindProperty("elapsedText").objectReferenceValue = elapsedText;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void ConfigureBiteController(
+            CharacterBiteController controller,
+            ScreenManager screenManager,
+            SnackController snackController,
+            DifficultyManager difficultyManager,
+            RectTransform characterVisual,
+            Text attackText)
+        {
+            SerializedObject serialized = new SerializedObject(controller);
+            serialized.FindProperty("screenManager").objectReferenceValue = screenManager;
+            serialized.FindProperty("snackController").objectReferenceValue = snackController;
+            serialized.FindProperty("difficultyManager").objectReferenceValue = difficultyManager;
+            serialized.FindProperty("characterVisual").objectReferenceValue = characterVisual;
+            serialized.FindProperty("attackText").objectReferenceValue = attackText;
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
