@@ -3,6 +3,8 @@ using OazukeDog.Core;
 using OazukeDog.Difficulty;
 using OazukeDog.Gameplay;
 using OazukeDog.Input;
+using OazukeDog.Result;
+using OazukeDog.Save;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -40,6 +42,9 @@ namespace OazukeDog.Editor
             SnackController snackController = managers.AddComponent<SnackController>();
             DifficultyManager difficultyManager = managers.AddComponent<DifficultyManager>();
             CharacterBiteController biteController = managers.AddComponent<CharacterBiteController>();
+            SaveManager saveManager = managers.AddComponent<SaveManager>();
+            ScoreService scoreService = managers.AddComponent<ScoreService>();
+            ResultController resultController = managers.AddComponent<ResultController>();
 
             GameObject eventSystemObject = CreateChild(root, "EventSystem");
             eventSystemObject.AddComponent<EventSystem>();
@@ -161,13 +166,44 @@ namespace OazukeDog.Editor
                 "待機中",
                 34,
                 new Vector2(0f, 580f));
+            Text scoreText = CreateText(
+                game,
+                "ScoreText",
+                "スコア: 0",
+                36,
+                new Vector2(-340f, 860f));
 
             GameObject result = CreateScreen(
                 safeAreaRoot.gameObject,
                 "ResultPanel",
                 new Color(0.75f, 0.38f, 0.52f));
             CreateText(result, "ResultLabel", "リザルト", 76, new Vector2(0f, 280f));
-            CreateText(result, "ResultHint", "上にスワイプ: タイトルへ", 42, Vector2.zero);
+            Text finalScoreText = CreateText(
+                result,
+                "FinalScoreText",
+                "最終スコア: 0",
+                56,
+                new Vector2(0f, 80f));
+            Text highScoreText = CreateText(
+                result,
+                "HighScoreText",
+                "ハイスコア: 0",
+                46,
+                new Vector2(0f, -40f));
+            Text newRecordText = CreateText(
+                result,
+                "NewRecordText",
+                "NEW RECORD!",
+                48,
+                new Vector2(0f, -160f));
+            newRecordText.color = new Color(1f, 0.86f, 0.2f);
+            newRecordText.gameObject.SetActive(false);
+            Button shareButton = CreateButton(
+                result,
+                "ShareButton",
+                "Xで共有",
+                new Vector2(0f, -330f));
+            CreateText(result, "ResultHint", "上にスワイプ: タイトルへ", 36, new Vector2(0f, -520f));
 
             GameObject credits = CreateOverlay(title, "CreditsOverlay", new Color(0.08f, 0.12f, 0.20f, 0.96f));
             CreateText(credits, "CreditsText", "STAFF CREDITS\n\n制作メンバー", 50, Vector2.zero);
@@ -223,6 +259,20 @@ namespace OazukeDog.Editor
                 difficultyManager,
                 gameVisual.rectTransform,
                 attackText);
+            ConfigureScoreService(
+                scoreService,
+                screenManager,
+                snackController,
+                saveManager,
+                scoreText);
+            ConfigureResultController(
+                resultController,
+                screenManager,
+                scoreService,
+                finalScoreText,
+                highScoreText,
+                newRecordText,
+                shareButton);
 
             title.SetActive(true);
             characterSelect.SetActive(false);
@@ -241,7 +291,7 @@ namespace OazukeDog.Editor
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
             Selection.activeGameObject = root;
-            Debug.Log("Phase 1 through Phase 5 scene setup completed.");
+            Debug.Log("Phase 1 through Phase 6 scene setup completed.");
         }
 
         private static Scene LoadScene()
@@ -397,6 +447,17 @@ namespace OazukeDog.Editor
                 AssetDatabase.CreateAsset(config, assetPath);
             }
 
+            SerializedObject serialized = new SerializedObject(config);
+            SerializedProperty reactionDelays = serialized.FindProperty("reactionDelays");
+            float[] defaults = { 0.8f, 0.65f, 0.45f, 0.25f };
+            reactionDelays.arraySize = defaults.Length;
+            for (int i = 0; i < defaults.Length; i++)
+            {
+                reactionDelays.GetArrayElementAtIndex(i).floatValue = defaults[i];
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(config);
             return config;
         }
 
@@ -433,6 +494,40 @@ namespace OazukeDog.Editor
             serialized.FindProperty("difficultyManager").objectReferenceValue = difficultyManager;
             serialized.FindProperty("characterVisual").objectReferenceValue = characterVisual;
             serialized.FindProperty("attackText").objectReferenceValue = attackText;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void ConfigureScoreService(
+            ScoreService service,
+            ScreenManager screenManager,
+            SnackController snackController,
+            SaveManager saveManager,
+            Text scoreText)
+        {
+            SerializedObject serialized = new SerializedObject(service);
+            serialized.FindProperty("screenManager").objectReferenceValue = screenManager;
+            serialized.FindProperty("snackController").objectReferenceValue = snackController;
+            serialized.FindProperty("saveManager").objectReferenceValue = saveManager;
+            serialized.FindProperty("scoreText").objectReferenceValue = scoreText;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void ConfigureResultController(
+            ResultController controller,
+            ScreenManager screenManager,
+            ScoreService scoreService,
+            Text finalScoreText,
+            Text highScoreText,
+            Text newRecordText,
+            Button shareButton)
+        {
+            SerializedObject serialized = new SerializedObject(controller);
+            serialized.FindProperty("screenManager").objectReferenceValue = screenManager;
+            serialized.FindProperty("scoreService").objectReferenceValue = scoreService;
+            serialized.FindProperty("finalScoreText").objectReferenceValue = finalScoreText;
+            serialized.FindProperty("highScoreText").objectReferenceValue = highScoreText;
+            serialized.FindProperty("newRecordText").objectReferenceValue = newRecordText;
+            serialized.FindProperty("shareButton").objectReferenceValue = shareButton;
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -519,6 +614,34 @@ namespace OazukeDog.Editor
             image.color = color;
             image.raycastTarget = false;
             return image;
+        }
+
+        private static Button CreateButton(
+            GameObject parent,
+            string name,
+            string label,
+            Vector2 position)
+        {
+            RectTransform rect = CreateRectChild(
+                parent,
+                name,
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f));
+            rect.sizeDelta = new Vector2(360f, 110f);
+            rect.anchoredPosition = position;
+            Image background = rect.gameObject.AddComponent<Image>();
+            background.color = new Color(0.08f, 0.65f, 0.92f);
+            Button button = rect.gameObject.AddComponent<Button>();
+
+            Text text = CreateText(rect.gameObject, "Label", label, 40, Vector2.zero);
+            RectTransform labelRect = text.rectTransform;
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = Vector2.zero;
+            labelRect.offsetMax = Vector2.zero;
+            labelRect.sizeDelta = Vector2.zero;
+            text.raycastTarget = false;
+            return button;
         }
 
         private static RectTransform CreateMarker(

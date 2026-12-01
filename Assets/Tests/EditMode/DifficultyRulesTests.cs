@@ -106,5 +106,13 @@ namespace OazukeDog.Tests
                 DifficultyRules.NextFollowUpDistance(current, 20f, 20f),
                 Is.EqualTo(expected));
         }
+
+        [Test]
+        public void BiteOutline_SubtractsTargetOffset()
+        {
+            Assert.That(
+                OazukeDog.Characters.BiteAttackOutline.Calculate(80f, 5f),
+                Is.EqualTo(75f));
+        }
     }
 }

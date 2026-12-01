@@ -4,13 +4,15 @@ namespace OazukeDog.Characters
 {
     public sealed class BiteAttackModel
     {
-        public BiteAttackModel(float safeDistance = 20f)
+        public BiteAttackModel(float safeDistance = 20f, float targetOffset = 5f)
         {
             SafeDistance = Mathf.Max(0f, safeDistance);
+            TargetOffset = Mathf.Max(0f, targetOffset);
             Reset();
         }
 
         public float SafeDistance { get; }
+        public float TargetOffset { get; }
         public int AttackStage { get; private set; }
         public float CurrentTargetDistance { get; private set; }
         public float InitialDelay { get; private set; }
@@ -21,10 +23,15 @@ namespace OazukeDog.Characters
             return snackHeld && snackDistance > SafeDistance && snackDistance < 100f;
         }
 
-        public void Begin(float targetDistance, float delay)
+        public void Begin(float snackDistanceAtLungeStart, float motionDuration)
         {
-            CurrentTargetDistance = Mathf.Max(SafeDistance, targetDistance);
-            InitialDelay = Mathf.Max(0f, delay);
+            CurrentTargetDistance = Mathf.Clamp(
+                Mathf.Max(
+                    SafeDistance,
+                    BiteAttackOutline.Calculate(snackDistanceAtLungeStart, TargetOffset)),
+                SafeDistance,
+                100f);
+            InitialDelay = Mathf.Max(0f, motionDuration);
             AttackStage = 1;
             IsFollowingUp = false;
         }

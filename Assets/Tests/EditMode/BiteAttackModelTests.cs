@@ -27,20 +27,20 @@ namespace OazukeDog.Tests
         }
 
         [Test]
-        public void Begin_StoresInitialTargetDelayAndStage()
+        public void Begin_StoresOffsetTargetDurationAndStage()
         {
             BiteAttackModel model = new BiteAttackModel();
 
             model.Begin(80f, 0.7f);
 
-            Assert.That(model.CurrentTargetDistance, Is.EqualTo(80f));
+            Assert.That(model.CurrentTargetDistance, Is.EqualTo(75f));
             Assert.That(model.InitialDelay, Is.EqualTo(0.7f));
             Assert.That(model.AttackStage, Is.EqualTo(1));
             Assert.That(model.IsFollowingUp, Is.False);
         }
 
-        [TestCase(79.99f, false)]
-        [TestCase(80f, true)]
+        [TestCase(74.99f, false)]
+        [TestCase(75f, true)]
         [TestCase(95f, true)]
         public void ResolveImpact_CapturesOnlyAtOrBeyondTarget(
             float snackDistance,
@@ -56,7 +56,7 @@ namespace OazukeDog.Tests
         public void TryBeginFollowUp_AdvancesStageAndKeepsInitialDelay()
         {
             BiteAttackModel model = new BiteAttackModel();
-            model.Begin(80f, 0.63f);
+            model.Begin(75f, 0.63f);
 
             bool started = model.TryBeginFollowUp(60f);
 
@@ -67,8 +67,8 @@ namespace OazukeDog.Tests
             Assert.That(model.IsFollowingUp, Is.True);
         }
 
-        [TestCase(80f, 60f)]
-        [TestCase(0f, 20f)]
+        [TestCase(80f, 55f)]
+        [TestCase(0f, 15f)]
         public void TryBeginFollowUp_RejectsNonForwardStep(
             float nextDistance,
             float currentDistance)

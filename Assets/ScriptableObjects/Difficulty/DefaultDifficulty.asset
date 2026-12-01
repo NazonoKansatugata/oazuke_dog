@@ -29,5 +29,10 @@ MonoBehaviour:
   - 0.7
   - 0.6
   minimumDelay: 0.25
+  reactionDelays:
+  - 0.8
+  - 0.65
+  - 0.45
+  - 0.25
   followUpDistanceStep: 20
   followUpStopDistance: 20

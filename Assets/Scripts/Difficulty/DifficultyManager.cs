@@ -67,6 +67,11 @@ namespace OazukeDog.Difficulty
                 : Mathf.Infinity;
         }
 
+        public float GetReactionDelay(DangerLevel danger)
+        {
+            return config != null ? config.ReactionDelay(danger) : 0.6f;
+        }
+
         public float GetNextFollowUpDistance(float currentTarget)
         {
             return config != null
