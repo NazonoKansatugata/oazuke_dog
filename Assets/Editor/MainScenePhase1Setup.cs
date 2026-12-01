@@ -1,5 +1,10 @@
+using OazukeDog.Characters;
 using OazukeDog.Core;
+using OazukeDog.Difficulty;
+using OazukeDog.Gameplay;
 using OazukeDog.Input;
+using OazukeDog.Result;
+using OazukeDog.Save;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -14,6 +19,8 @@ namespace OazukeDog.Editor
     {
         private const string ScenePath = "Assets/Scenes/MainScene.unity";
         private const string RootName = "Phase1Root";
+        private const string CharacterFolder = "Assets/ScriptableObjects/Characters";
+        private const string DifficultyFolder = "Assets/ScriptableObjects/Difficulty";
 
         [MenuItem("OazukeDog/Setup Phase 1 Scene")]
         public static void Setup()
@@ -31,6 +38,13 @@ namespace OazukeDog.Editor
             GameObject managers = CreateChild(root, "Managers");
             InputManager inputManager = managers.AddComponent<InputManager>();
             ScreenManager screenManager = managers.AddComponent<ScreenManager>();
+            CharacterSelectController characterController = managers.AddComponent<CharacterSelectController>();
+            SnackController snackController = managers.AddComponent<SnackController>();
+            DifficultyManager difficultyManager = managers.AddComponent<DifficultyManager>();
+            CharacterBiteController biteController = managers.AddComponent<CharacterBiteController>();
+            SaveManager saveManager = managers.AddComponent<SaveManager>();
+            ScoreService scoreService = managers.AddComponent<ScoreService>();
+            ResultController resultController = managers.AddComponent<ResultController>();
 
             GameObject eventSystemObject = CreateChild(root, "EventSystem");
             eventSystemObject.AddComponent<EventSystem>();
@@ -64,23 +78,132 @@ namespace OazukeDog.Editor
                 "CharacterSelectPanel",
                 new Color(0.93f, 0.67f, 0.34f));
             CreateText(characterSelect, "CharacterLabel", "キャラクター選択", 68, new Vector2(0f, 320f));
+            Image selectionVisual = CreateRoundedVisual(
+                characterSelect,
+                "CharacterVisual",
+                new Vector2(0f, 30f),
+                new Color(0.96f, 0.82f, 0.43f));
+            Text selectionName = CreateText(
+                characterSelect,
+                "CharacterName",
+                "まめ",
+                48,
+                new Vector2(0f, -260f));
+            selectionName.resizeTextForBestFit = true;
             CreateText(
                 characterSelect,
                 "CharacterHint",
-                "仮キャラクター\n\n左右にスワイプ: 切替\n上にスワイプ: ゲーム開始",
-                40,
-                Vector2.zero);
+                "左右にスワイプ: 切替\n上にスワイプ: ゲーム開始",
+                34,
+                new Vector2(0f, -420f));
 
             GameObject game = CreateScreen(safeAreaRoot.gameObject, "GamePanel", new Color(0.35f, 0.72f, 0.48f));
             CreateText(game, "GameLabel", "ゲーム画面", 72, new Vector2(0f, 260f));
-            CreateText(game, "GameHint", "Phase 1: 画面遷移の仮表示", 42, Vector2.zero);
+            Image gameVisual = CreateRoundedVisual(
+                game,
+                "SelectedCharacterVisual",
+                new Vector2(0f, 420f),
+                new Color(0.96f, 0.82f, 0.43f));
+            Text gameCharacterName = CreateText(
+                game,
+                "SelectedCharacterName",
+                "まめ",
+                44,
+                new Vector2(0f, 160f));
+            RectTransform track = CreateRectChild(game, "SnackTrack", Vector2.zero, Vector2.one);
+            RectTransform mouthMarker = CreateMarker(
+                track.gameObject,
+                "MouthMarker",
+                new Vector2(0f, 280f),
+                new Vector2(500f, 20f),
+                new Color(1f, 0.35f, 0.25f, 0.75f));
+            RectTransform homeMarker = CreateMarker(
+                track.gameObject,
+                "HomeMarker",
+                new Vector2(0f, -620f),
+                new Vector2(500f, 20f),
+                new Color(0.25f, 0.95f, 0.8f, 0.75f));
+            Image snack = CreateRoundedVisual(
+                track.gameObject,
+                "Snack",
+                homeMarker.anchoredPosition,
+                new Color(0.92f, 0.52f, 0.22f));
+            snack.rectTransform.sizeDelta = new Vector2(160f, 160f);
+            snack.raycastTarget = true;
+            Text distanceText = CreateText(
+                game,
+                "DistanceText",
+                "距離: 0",
+                42,
+                new Vector2(0f, 30f));
+            Text snackStatus = CreateText(
+                game,
+                "SnackStatus",
+                "おやつをタッチして掴む",
+                34,
+                new Vector2(0f, -810f));
+            Text dangerText = CreateText(
+                game,
+                "DangerText",
+                "危険度: 安全地帯",
+                34,
+                new Vector2(0f, 700f));
+            Text delayText = CreateText(
+                game,
+                "DelayText",
+                "噛みつき: なし",
+                32,
+                new Vector2(0f, 640f));
+            Text elapsedText = CreateText(
+                game,
+                "ElapsedText",
+                "経過: 0.0秒",
+                32,
+                new Vector2(360f, 860f));
+            Text attackText = CreateText(
+                game,
+                "AttackText",
+                "待機中",
+                34,
+                new Vector2(0f, 580f));
+            Text scoreText = CreateText(
+                game,
+                "ScoreText",
+                "スコア: 0",
+                36,
+                new Vector2(-340f, 860f));
 
             GameObject result = CreateScreen(
                 safeAreaRoot.gameObject,
                 "ResultPanel",
                 new Color(0.75f, 0.38f, 0.52f));
             CreateText(result, "ResultLabel", "リザルト", 76, new Vector2(0f, 280f));
-            CreateText(result, "ResultHint", "上にスワイプ: タイトルへ", 42, Vector2.zero);
+            Text finalScoreText = CreateText(
+                result,
+                "FinalScoreText",
+                "最終スコア: 0",
+                56,
+                new Vector2(0f, 80f));
+            Text highScoreText = CreateText(
+                result,
+                "HighScoreText",
+                "ハイスコア: 0",
+                46,
+                new Vector2(0f, -40f));
+            Text newRecordText = CreateText(
+                result,
+                "NewRecordText",
+                "NEW RECORD!",
+                48,
+                new Vector2(0f, -160f));
+            newRecordText.color = new Color(1f, 0.86f, 0.2f);
+            newRecordText.gameObject.SetActive(false);
+            Button shareButton = CreateButton(
+                result,
+                "ShareButton",
+                "Xで共有",
+                new Vector2(0f, -330f));
+            CreateText(result, "ResultHint", "上にスワイプ: タイトルへ", 36, new Vector2(0f, -520f));
 
             GameObject credits = CreateOverlay(title, "CreditsOverlay", new Color(0.08f, 0.12f, 0.20f, 0.96f));
             CreateText(credits, "CreditsText", "STAFF CREDITS\n\n制作メンバー", 50, Vector2.zero);
@@ -102,6 +225,54 @@ namespace OazukeDog.Editor
                 result,
                 credits,
                 howToPlay);
+            ConfigureCharacterController(
+                characterController,
+                inputManager,
+                screenManager,
+                CreateDefaultCharacters(),
+                selectionVisual,
+                selectionName,
+                gameVisual,
+                gameCharacterName);
+            ConfigureSnackController(
+                snackController,
+                inputManager,
+                screenManager,
+                snack.rectTransform,
+                track,
+                homeMarker,
+                mouthMarker,
+                distanceText,
+                snackStatus);
+            ConfigureDifficultyManager(
+                difficultyManager,
+                screenManager,
+                snackController,
+                CreateDifficultyConfig(),
+                dangerText,
+                delayText,
+                elapsedText);
+            ConfigureBiteController(
+                biteController,
+                screenManager,
+                snackController,
+                difficultyManager,
+                gameVisual.rectTransform,
+                attackText);
+            ConfigureScoreService(
+                scoreService,
+                screenManager,
+                snackController,
+                saveManager,
+                scoreText);
+            ConfigureResultController(
+                resultController,
+                screenManager,
+                scoreService,
+                finalScoreText,
+                highScoreText,
+                newRecordText,
+                shareButton);
 
             title.SetActive(true);
             characterSelect.SetActive(false);
@@ -120,7 +291,7 @@ namespace OazukeDog.Editor
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
             Selection.activeGameObject = root;
-            Debug.Log("Phase 1 scene setup completed.");
+            Debug.Log("Phase 1 through Phase 6 scene setup completed.");
         }
 
         private static Scene LoadScene()
@@ -162,6 +333,202 @@ namespace OazukeDog.Editor
             {
                 new EditorBuildSettingsScene(ScenePath, true)
             };
+        }
+
+        private static CharacterDefinition[] CreateDefaultCharacters()
+        {
+            return new[]
+            {
+                CreateCharacter("mame", "まめ", new Color(0.96f, 0.82f, 0.43f)),
+                CreateCharacter("kuro", "くろ", new Color(0.18f, 0.20f, 0.24f)),
+                CreateCharacter("shiro", "しろ", new Color(0.92f, 0.94f, 0.95f))
+            };
+        }
+
+        private static CharacterDefinition CreateCharacter(
+            string id,
+            string displayName,
+            Color color)
+        {
+            if (!AssetDatabase.IsValidFolder("Assets/ScriptableObjects"))
+            {
+                AssetDatabase.CreateFolder("Assets", "ScriptableObjects");
+            }
+
+            if (!AssetDatabase.IsValidFolder(CharacterFolder))
+            {
+                AssetDatabase.CreateFolder("Assets/ScriptableObjects", "Characters");
+            }
+
+            string assetPath = $"{CharacterFolder}/{id}.asset";
+            CharacterDefinition definition = AssetDatabase.LoadAssetAtPath<CharacterDefinition>(assetPath);
+            if (definition == null)
+            {
+                definition = ScriptableObject.CreateInstance<CharacterDefinition>();
+                AssetDatabase.CreateAsset(definition, assetPath);
+            }
+
+            SerializedObject serialized = new SerializedObject(definition);
+            serialized.FindProperty("characterId").stringValue = id;
+            serialized.FindProperty("displayName").stringValue = displayName;
+            serialized.FindProperty("placeholderColor").colorValue = color;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(definition);
+            return definition;
+        }
+
+        private static void ConfigureCharacterController(
+            CharacterSelectController controller,
+            InputManager inputManager,
+            ScreenManager screenManager,
+            CharacterDefinition[] characters,
+            Image selectionVisual,
+            Text selectionName,
+            Image gameVisual,
+            Text gameCharacterName)
+        {
+            SerializedObject serialized = new SerializedObject(controller);
+            serialized.FindProperty("inputManager").objectReferenceValue = inputManager;
+            serialized.FindProperty("screenManager").objectReferenceValue = screenManager;
+            SerializedProperty definitions = serialized.FindProperty("characters");
+            definitions.arraySize = characters.Length;
+            for (int i = 0; i < characters.Length; i++)
+            {
+                definitions.GetArrayElementAtIndex(i).objectReferenceValue = characters[i];
+            }
+
+            serialized.FindProperty("selectionVisual").objectReferenceValue = selectionVisual;
+            serialized.FindProperty("selectionName").objectReferenceValue = selectionName;
+            serialized.FindProperty("gameVisual").objectReferenceValue = gameVisual;
+            serialized.FindProperty("gameCharacterName").objectReferenceValue = gameCharacterName;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void ConfigureSnackController(
+            SnackController controller,
+            InputManager inputManager,
+            ScreenManager screenManager,
+            RectTransform snack,
+            RectTransform track,
+            RectTransform homeMarker,
+            RectTransform mouthMarker,
+            Text distanceText,
+            Text statusText)
+        {
+            SerializedObject serialized = new SerializedObject(controller);
+            serialized.FindProperty("inputManager").objectReferenceValue = inputManager;
+            serialized.FindProperty("screenManager").objectReferenceValue = screenManager;
+            serialized.FindProperty("snackRect").objectReferenceValue = snack;
+            serialized.FindProperty("trackRect").objectReferenceValue = track;
+            serialized.FindProperty("homeMarker").objectReferenceValue = homeMarker;
+            serialized.FindProperty("mouthMarker").objectReferenceValue = mouthMarker;
+            serialized.FindProperty("distanceText").objectReferenceValue = distanceText;
+            serialized.FindProperty("statusText").objectReferenceValue = statusText;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static DifficultyConfig CreateDifficultyConfig()
+        {
+            if (!AssetDatabase.IsValidFolder("Assets/ScriptableObjects"))
+            {
+                AssetDatabase.CreateFolder("Assets", "ScriptableObjects");
+            }
+
+            if (!AssetDatabase.IsValidFolder(DifficultyFolder))
+            {
+                AssetDatabase.CreateFolder("Assets/ScriptableObjects", "Difficulty");
+            }
+
+            const string assetPath = DifficultyFolder + "/DefaultDifficulty.asset";
+            DifficultyConfig config = AssetDatabase.LoadAssetAtPath<DifficultyConfig>(assetPath);
+            if (config == null)
+            {
+                config = ScriptableObject.CreateInstance<DifficultyConfig>();
+                AssetDatabase.CreateAsset(config, assetPath);
+            }
+
+            SerializedObject serialized = new SerializedObject(config);
+            SerializedProperty reactionDelays = serialized.FindProperty("reactionDelays");
+            float[] defaults = { 0.8f, 0.65f, 0.45f, 0.25f };
+            reactionDelays.arraySize = defaults.Length;
+            for (int i = 0; i < defaults.Length; i++)
+            {
+                reactionDelays.GetArrayElementAtIndex(i).floatValue = defaults[i];
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(config);
+            return config;
+        }
+
+        private static void ConfigureDifficultyManager(
+            DifficultyManager manager,
+            ScreenManager screenManager,
+            SnackController snackController,
+            DifficultyConfig config,
+            Text dangerText,
+            Text delayText,
+            Text elapsedText)
+        {
+            SerializedObject serialized = new SerializedObject(manager);
+            serialized.FindProperty("screenManager").objectReferenceValue = screenManager;
+            serialized.FindProperty("snackController").objectReferenceValue = snackController;
+            serialized.FindProperty("config").objectReferenceValue = config;
+            serialized.FindProperty("dangerText").objectReferenceValue = dangerText;
+            serialized.FindProperty("delayText").objectReferenceValue = delayText;
+            serialized.FindProperty("elapsedText").objectReferenceValue = elapsedText;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void ConfigureBiteController(
+            CharacterBiteController controller,
+            ScreenManager screenManager,
+            SnackController snackController,
+            DifficultyManager difficultyManager,
+            RectTransform characterVisual,
+            Text attackText)
+        {
+            SerializedObject serialized = new SerializedObject(controller);
+            serialized.FindProperty("screenManager").objectReferenceValue = screenManager;
+            serialized.FindProperty("snackController").objectReferenceValue = snackController;
+            serialized.FindProperty("difficultyManager").objectReferenceValue = difficultyManager;
+            serialized.FindProperty("characterVisual").objectReferenceValue = characterVisual;
+            serialized.FindProperty("attackText").objectReferenceValue = attackText;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void ConfigureScoreService(
+            ScoreService service,
+            ScreenManager screenManager,
+            SnackController snackController,
+            SaveManager saveManager,
+            Text scoreText)
+        {
+            SerializedObject serialized = new SerializedObject(service);
+            serialized.FindProperty("screenManager").objectReferenceValue = screenManager;
+            serialized.FindProperty("snackController").objectReferenceValue = snackController;
+            serialized.FindProperty("saveManager").objectReferenceValue = saveManager;
+            serialized.FindProperty("scoreText").objectReferenceValue = scoreText;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void ConfigureResultController(
+            ResultController controller,
+            ScreenManager screenManager,
+            ScoreService scoreService,
+            Text finalScoreText,
+            Text highScoreText,
+            Text newRecordText,
+            Button shareButton)
+        {
+            SerializedObject serialized = new SerializedObject(controller);
+            serialized.FindProperty("screenManager").objectReferenceValue = screenManager;
+            serialized.FindProperty("scoreService").objectReferenceValue = scoreService;
+            serialized.FindProperty("finalScoreText").objectReferenceValue = finalScoreText;
+            serialized.FindProperty("highScoreText").objectReferenceValue = highScoreText;
+            serialized.FindProperty("newRecordText").objectReferenceValue = newRecordText;
+            serialized.FindProperty("shareButton").objectReferenceValue = shareButton;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static GameObject CreateChild(GameObject parent, string name)
@@ -227,6 +594,74 @@ namespace OazukeDog.Editor
             text.color = Color.white;
             text.supportRichText = false;
             return text;
+        }
+
+        private static Image CreateRoundedVisual(
+            GameObject parent,
+            string name,
+            Vector2 position,
+            Color color)
+        {
+            RectTransform rect = CreateRectChild(
+                parent,
+                name,
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f));
+            rect.sizeDelta = new Vector2(300f, 300f);
+            rect.anchoredPosition = position;
+
+            Image image = rect.gameObject.AddComponent<Image>();
+            image.color = color;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private static Button CreateButton(
+            GameObject parent,
+            string name,
+            string label,
+            Vector2 position)
+        {
+            RectTransform rect = CreateRectChild(
+                parent,
+                name,
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f));
+            rect.sizeDelta = new Vector2(360f, 110f);
+            rect.anchoredPosition = position;
+            Image background = rect.gameObject.AddComponent<Image>();
+            background.color = new Color(0.08f, 0.65f, 0.92f);
+            Button button = rect.gameObject.AddComponent<Button>();
+
+            Text text = CreateText(rect.gameObject, "Label", label, 40, Vector2.zero);
+            RectTransform labelRect = text.rectTransform;
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = Vector2.zero;
+            labelRect.offsetMax = Vector2.zero;
+            labelRect.sizeDelta = Vector2.zero;
+            text.raycastTarget = false;
+            return button;
+        }
+
+        private static RectTransform CreateMarker(
+            GameObject parent,
+            string name,
+            Vector2 position,
+            Vector2 size,
+            Color color)
+        {
+            RectTransform rect = CreateRectChild(
+                parent,
+                name,
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f));
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+            Image image = rect.gameObject.AddComponent<Image>();
+            image.color = color;
+            image.raycastTarget = false;
+            return rect;
         }
     }
 }
