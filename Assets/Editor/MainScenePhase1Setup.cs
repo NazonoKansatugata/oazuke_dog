@@ -1,3 +1,4 @@
+using OazukeDog.Characters;
 using OazukeDog.Core;
 using OazukeDog.Input;
 using UnityEditor;
@@ -14,6 +15,7 @@ namespace OazukeDog.Editor
     {
         private const string ScenePath = "Assets/Scenes/MainScene.unity";
         private const string RootName = "Phase1Root";
+        private const string CharacterFolder = "Assets/ScriptableObjects/Characters";
 
         [MenuItem("OazukeDog/Setup Phase 1 Scene")]
         public static void Setup()
@@ -31,6 +33,7 @@ namespace OazukeDog.Editor
             GameObject managers = CreateChild(root, "Managers");
             InputManager inputManager = managers.AddComponent<InputManager>();
             ScreenManager screenManager = managers.AddComponent<ScreenManager>();
+            CharacterSelectController characterController = managers.AddComponent<CharacterSelectController>();
 
             GameObject eventSystemObject = CreateChild(root, "EventSystem");
             eventSystemObject.AddComponent<EventSystem>();
@@ -64,16 +67,39 @@ namespace OazukeDog.Editor
                 "CharacterSelectPanel",
                 new Color(0.93f, 0.67f, 0.34f));
             CreateText(characterSelect, "CharacterLabel", "キャラクター選択", 68, new Vector2(0f, 320f));
+            Image selectionVisual = CreateRoundedVisual(
+                characterSelect,
+                "CharacterVisual",
+                new Vector2(0f, 30f),
+                new Color(0.96f, 0.82f, 0.43f));
+            Text selectionName = CreateText(
+                characterSelect,
+                "CharacterName",
+                "まめ",
+                48,
+                new Vector2(0f, -260f));
+            selectionName.resizeTextForBestFit = true;
             CreateText(
                 characterSelect,
                 "CharacterHint",
-                "仮キャラクター\n\n左右にスワイプ: 切替\n上にスワイプ: ゲーム開始",
-                40,
-                Vector2.zero);
+                "左右にスワイプ: 切替\n上にスワイプ: ゲーム開始",
+                34,
+                new Vector2(0f, -420f));
 
             GameObject game = CreateScreen(safeAreaRoot.gameObject, "GamePanel", new Color(0.35f, 0.72f, 0.48f));
             CreateText(game, "GameLabel", "ゲーム画面", 72, new Vector2(0f, 260f));
-            CreateText(game, "GameHint", "Phase 1: 画面遷移の仮表示", 42, Vector2.zero);
+            Image gameVisual = CreateRoundedVisual(
+                game,
+                "SelectedCharacterVisual",
+                new Vector2(0f, 20f),
+                new Color(0.96f, 0.82f, 0.43f));
+            Text gameCharacterName = CreateText(
+                game,
+                "SelectedCharacterName",
+                "まめ",
+                44,
+                new Vector2(0f, -240f));
+            CreateText(game, "GameHint", "選択したキャラクターを表示", 36, new Vector2(0f, -390f));
 
             GameObject result = CreateScreen(
                 safeAreaRoot.gameObject,
@@ -102,6 +128,15 @@ namespace OazukeDog.Editor
                 result,
                 credits,
                 howToPlay);
+            ConfigureCharacterController(
+                characterController,
+                inputManager,
+                screenManager,
+                CreateDefaultCharacters(),
+                selectionVisual,
+                selectionName,
+                gameVisual,
+                gameCharacterName);
 
             title.SetActive(true);
             characterSelect.SetActive(false);
@@ -120,7 +155,7 @@ namespace OazukeDog.Editor
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
             Selection.activeGameObject = root;
-            Debug.Log("Phase 1 scene setup completed.");
+            Debug.Log("Phase 1 and Phase 2 scene setup completed.");
         }
 
         private static Scene LoadScene()
@@ -162,6 +197,75 @@ namespace OazukeDog.Editor
             {
                 new EditorBuildSettingsScene(ScenePath, true)
             };
+        }
+
+        private static CharacterDefinition[] CreateDefaultCharacters()
+        {
+            return new[]
+            {
+                CreateCharacter("mame", "まめ", new Color(0.96f, 0.82f, 0.43f)),
+                CreateCharacter("kuro", "くろ", new Color(0.18f, 0.20f, 0.24f)),
+                CreateCharacter("shiro", "しろ", new Color(0.92f, 0.94f, 0.95f))
+            };
+        }
+
+        private static CharacterDefinition CreateCharacter(
+            string id,
+            string displayName,
+            Color color)
+        {
+            if (!AssetDatabase.IsValidFolder("Assets/ScriptableObjects"))
+            {
+                AssetDatabase.CreateFolder("Assets", "ScriptableObjects");
+            }
+
+            if (!AssetDatabase.IsValidFolder(CharacterFolder))
+            {
+                AssetDatabase.CreateFolder("Assets/ScriptableObjects", "Characters");
+            }
+
+            string assetPath = $"{CharacterFolder}/{id}.asset";
+            CharacterDefinition definition = AssetDatabase.LoadAssetAtPath<CharacterDefinition>(assetPath);
+            if (definition == null)
+            {
+                definition = ScriptableObject.CreateInstance<CharacterDefinition>();
+                AssetDatabase.CreateAsset(definition, assetPath);
+            }
+
+            SerializedObject serialized = new SerializedObject(definition);
+            serialized.FindProperty("characterId").stringValue = id;
+            serialized.FindProperty("displayName").stringValue = displayName;
+            serialized.FindProperty("placeholderColor").colorValue = color;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(definition);
+            return definition;
+        }
+
+        private static void ConfigureCharacterController(
+            CharacterSelectController controller,
+            InputManager inputManager,
+            ScreenManager screenManager,
+            CharacterDefinition[] characters,
+            Image selectionVisual,
+            Text selectionName,
+            Image gameVisual,
+            Text gameCharacterName)
+        {
+            SerializedObject serialized = new SerializedObject(controller);
+            serialized.FindProperty("inputManager").objectReferenceValue = inputManager;
+            serialized.FindProperty("screenManager").objectReferenceValue = screenManager;
+            SerializedProperty definitions = serialized.FindProperty("characters");
+            definitions.arraySize = characters.Length;
+            for (int i = 0; i < characters.Length; i++)
+            {
+                definitions.GetArrayElementAtIndex(i).objectReferenceValue = characters[i];
+            }
+
+            serialized.FindProperty("selectionVisual").objectReferenceValue = selectionVisual;
+            serialized.FindProperty("selectionName").objectReferenceValue = selectionName;
+            serialized.FindProperty("gameVisual").objectReferenceValue = gameVisual;
+            serialized.FindProperty("gameCharacterName").objectReferenceValue = gameCharacterName;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         private static GameObject CreateChild(GameObject parent, string name)
@@ -227,6 +331,26 @@ namespace OazukeDog.Editor
             text.color = Color.white;
             text.supportRichText = false;
             return text;
+        }
+
+        private static Image CreateRoundedVisual(
+            GameObject parent,
+            string name,
+            Vector2 position,
+            Color color)
+        {
+            RectTransform rect = CreateRectChild(
+                parent,
+                name,
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f));
+            rect.sizeDelta = new Vector2(300f, 300f);
+            rect.anchoredPosition = position;
+
+            Image image = rect.gameObject.AddComponent<Image>();
+            image.color = color;
+            image.raycastTarget = false;
+            return image;
         }
     }
 }

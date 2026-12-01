@@ -151,3 +151,78 @@ EditModeテストは14件中14件成功。
 
 リザルトへの遷移はPhase 1ではゲームロジック未実装のため、将来Phase 6のゲームオーバーから接続する。
 
+## 2026-12-01: Phase 2 キャラクター選択
+
+### 自動で作成・変更されたもの
+
+- `Assets/Scripts/Characters/CharacterDefinition.cs`
+- `Assets/Scripts/Characters/CharacterSelectionModel.cs`
+- `Assets/Scripts/Characters/CharacterSelectController.cs`
+- 仮キャラクター3体のScriptableObject
+  - まめ
+  - くろ
+  - しろ
+- キャラクター選択画面の仮ビジュアルと名前表示
+- ゲーム画面の選択キャラクター表示
+- 回転風切替アニメーション
+- Phase 2用EditModeテスト
+
+### Unity Editorで必要な操作
+
+1. Unityでプロジェクトを開く。
+2. `Assets/Scenes/MainScene.unity` を開く。
+3. Hierarchyの `Phase1Root > Managers` に `CharacterSelectController` があることを確認する。
+4. 必要に応じて再生成する場合は `OazukeDog > Setup Phase 1 Scene` を実行する。
+5. 再生成後はSceneを保存する。
+
+現在のSceneにはPhase 2構成が反映済みのため、通常はメニュー実行不要。
+
+### Inspector設定
+
+自動設定済み。
+
+#### CharacterSelectController
+
+- Input Manager
+- Screen Manager
+- Characters: 3件
+- Selection Visual
+- Selection Name
+- Game Visual
+- Game Character Name
+- Switch Duration: `0.22`
+
+#### CharacterDefinition
+
+以下の3ファイルを作成済み。
+
+- `Assets/ScriptableObjects/Characters/mame.asset`
+- `Assets/ScriptableObjects/Characters/kuro.asset`
+- `Assets/ScriptableObjects/Characters/shiro.asset`
+
+キャラクター画像を追加する場合は、今後 `CharacterDefinition` にPrefabまたはSprite参照を追加し、Inspectorへ設定する。
+
+### Animator / Input System / Asset設定
+
+- Phase 2の切替演出はAnimatorではなく、`Time.unscaledDeltaTime` を使うコードTween。
+- 追加のInput Action作成は不要。
+- 仮画像はUI `Image` の色を使う。
+- 将来のキャラクター画像へ差し替える際は、`CharacterVisual` と `SelectedCharacterVisual` を含む表示設定を確認する。
+
+### 確認手順
+
+1. MainSceneをPlay Modeで開く。
+2. タイトルで上へスワイプしてキャラクター選択画面へ進む。
+3. 右へスワイプすると左側のキャラクターへ循環する。
+4. 左へスワイプすると右側のキャラクターへ循環する。
+5. 切替時に表示が横方向へ縮み、入れ替わった後に戻ることを確認する。
+6. 切替中に追加スワイプしても多重切替されないことを確認する。
+7. 上へスワイプしてゲーム画面へ進む。
+8. 選択したキャラクターの色と名前がゲーム画面へ反映されることを確認する。
+
+### 検証結果
+
+- Unity 6でコンパイル成功
+- Phase 2を含むScene生成成功
+- EditModeテスト: 22件中22件成功
+
