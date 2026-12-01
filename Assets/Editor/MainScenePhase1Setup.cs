@@ -1,5 +1,6 @@
 using OazukeDog.Characters;
 using OazukeDog.Core;
+using OazukeDog.Gameplay;
 using OazukeDog.Input;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -34,6 +35,7 @@ namespace OazukeDog.Editor
             InputManager inputManager = managers.AddComponent<InputManager>();
             ScreenManager screenManager = managers.AddComponent<ScreenManager>();
             CharacterSelectController characterController = managers.AddComponent<CharacterSelectController>();
+            SnackController snackController = managers.AddComponent<SnackController>();
 
             GameObject eventSystemObject = CreateChild(root, "EventSystem");
             eventSystemObject.AddComponent<EventSystem>();
@@ -91,15 +93,46 @@ namespace OazukeDog.Editor
             Image gameVisual = CreateRoundedVisual(
                 game,
                 "SelectedCharacterVisual",
-                new Vector2(0f, 20f),
+                new Vector2(0f, 420f),
                 new Color(0.96f, 0.82f, 0.43f));
             Text gameCharacterName = CreateText(
                 game,
                 "SelectedCharacterName",
                 "まめ",
                 44,
-                new Vector2(0f, -240f));
-            CreateText(game, "GameHint", "選択したキャラクターを表示", 36, new Vector2(0f, -390f));
+                new Vector2(0f, 160f));
+            RectTransform track = CreateRectChild(game, "SnackTrack", Vector2.zero, Vector2.one);
+            RectTransform mouthMarker = CreateMarker(
+                track.gameObject,
+                "MouthMarker",
+                new Vector2(0f, 280f),
+                new Vector2(500f, 20f),
+                new Color(1f, 0.35f, 0.25f, 0.75f));
+            RectTransform homeMarker = CreateMarker(
+                track.gameObject,
+                "HomeMarker",
+                new Vector2(0f, -620f),
+                new Vector2(500f, 20f),
+                new Color(0.25f, 0.95f, 0.8f, 0.75f));
+            Image snack = CreateRoundedVisual(
+                track.gameObject,
+                "Snack",
+                homeMarker.anchoredPosition,
+                new Color(0.92f, 0.52f, 0.22f));
+            snack.rectTransform.sizeDelta = new Vector2(160f, 160f);
+            snack.raycastTarget = true;
+            Text distanceText = CreateText(
+                game,
+                "DistanceText",
+                "距離: 0",
+                42,
+                new Vector2(0f, 30f));
+            Text snackStatus = CreateText(
+                game,
+                "SnackStatus",
+                "おやつをタッチして掴む",
+                34,
+                new Vector2(0f, -810f));
 
             GameObject result = CreateScreen(
                 safeAreaRoot.gameObject,
@@ -137,6 +170,16 @@ namespace OazukeDog.Editor
                 selectionName,
                 gameVisual,
                 gameCharacterName);
+            ConfigureSnackController(
+                snackController,
+                inputManager,
+                screenManager,
+                snack.rectTransform,
+                track,
+                homeMarker,
+                mouthMarker,
+                distanceText,
+                snackStatus);
 
             title.SetActive(true);
             characterSelect.SetActive(false);
@@ -155,7 +198,7 @@ namespace OazukeDog.Editor
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
             Selection.activeGameObject = root;
-            Debug.Log("Phase 1 and Phase 2 scene setup completed.");
+            Debug.Log("Phase 1 through Phase 3 scene setup completed.");
         }
 
         private static Scene LoadScene()
@@ -268,6 +311,29 @@ namespace OazukeDog.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
+        private static void ConfigureSnackController(
+            SnackController controller,
+            InputManager inputManager,
+            ScreenManager screenManager,
+            RectTransform snack,
+            RectTransform track,
+            RectTransform homeMarker,
+            RectTransform mouthMarker,
+            Text distanceText,
+            Text statusText)
+        {
+            SerializedObject serialized = new SerializedObject(controller);
+            serialized.FindProperty("inputManager").objectReferenceValue = inputManager;
+            serialized.FindProperty("screenManager").objectReferenceValue = screenManager;
+            serialized.FindProperty("snackRect").objectReferenceValue = snack;
+            serialized.FindProperty("trackRect").objectReferenceValue = track;
+            serialized.FindProperty("homeMarker").objectReferenceValue = homeMarker;
+            serialized.FindProperty("mouthMarker").objectReferenceValue = mouthMarker;
+            serialized.FindProperty("distanceText").objectReferenceValue = distanceText;
+            serialized.FindProperty("statusText").objectReferenceValue = statusText;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         private static GameObject CreateChild(GameObject parent, string name)
         {
             GameObject child = new GameObject(name);
@@ -351,6 +417,26 @@ namespace OazukeDog.Editor
             image.color = color;
             image.raycastTarget = false;
             return image;
+        }
+
+        private static RectTransform CreateMarker(
+            GameObject parent,
+            string name,
+            Vector2 position,
+            Vector2 size,
+            Color color)
+        {
+            RectTransform rect = CreateRectChild(
+                parent,
+                name,
+                new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f));
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+            Image image = rect.gameObject.AddComponent<Image>();
+            image.color = color;
+            image.raycastTarget = false;
+            return rect;
         }
     }
 }

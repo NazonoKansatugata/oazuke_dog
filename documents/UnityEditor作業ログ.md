@@ -226,3 +226,89 @@ EditModeテストは14件中14件成功。
 - Phase 2を含むScene生成成功
 - EditModeテスト: 22件中22件成功
 
+## 2026-12-01: Phase 3 おやつ操作
+
+### 自動で作成・変更されたもの
+
+- `Assets/Scripts/Gameplay/SnackMotionModel.cs`
+- `Assets/Scripts/Gameplay/SnackReleaseOutcome.cs`
+- `Assets/Scripts/Gameplay/SnackController.cs`
+- ゲーム画面のSnackTrack
+- Home/Mouthマーカー
+- おやつの仮Image
+- 距離・状態表示テキスト
+- 成功、落下、距離100到達処理
+- おやつ操作のEditModeテスト
+
+### Unity Editorで必要な操作
+
+1. Unityでプロジェクトを開く。
+2. `Assets/Scenes/MainScene.unity` を開く。
+3. Hierarchyの `Phase1Root > Managers` に `SnackController` があることを確認する。
+4. ゲームPanel内に以下があることを確認する。
+   - `SnackTrack`
+   - `HomeMarker`
+   - `MouthMarker`
+   - `Snack`
+   - `DistanceText`
+   - `SnackStatus`
+5. 再生成する場合は `OazukeDog > Setup Phase 1 Scene` を実行してSceneを保存する。
+
+通常はSceneへ反映済みのため、メニュー実行不要。
+
+### Inspector設定
+
+自動設定済み。
+
+#### SnackController
+
+- Input Manager
+- Screen Manager
+- Snack Rect
+- Track Rect
+- Home Marker
+- Mouth Marker
+- Distance Text
+- Status Text
+- Release Success Tolerance: `1`
+- Drop Duration: `0.45`
+- Drop Distance: `500`
+
+#### Snack
+
+- 仮サイズ: `160 x 160`
+- 初期位置: Home Marker
+- X座標は固定
+- Y座標だけPointerに追従
+
+### Animator / Input System / Asset設定
+
+- Animator設定はまだ不要。
+- 落下はコードで位置・回転を変更する仮演出。
+- 食べられた時の犬の食事アニメーションはPhase 7で追加する。
+- 現在の画像は仮Imageのため、将来は実素材へ差し替える。
+- Input Actionの追加変更は不要。
+
+### 確認手順
+
+1. MainSceneをPlay Modeで開く。
+2. タイトルからキャラクター選択を経てゲーム画面へ進む。
+3. おやつ以外をタッチしても掴めないことを確認する。
+4. おやつを掴んで左右へ指を動かしても、X座標が変わらないことを確認する。
+5. 上下へドラッグするとHome/Mouth間だけ移動し、距離が0〜100になることを確認する。
+6. 距離を上げた後、Home Markerまで戻して離すと成功になることを確認する。
+7. 初期位置以外で離すと落下してリザルト画面へ進むことを確認する。
+8. 距離100へ到達すると入力が終了し、失敗演出後にリザルトへ進むことを確認する。
+9. リザルトで上へスワイプするとタイトルへ戻ることを確認する。
+
+### 検証結果
+
+- Unity 6でコンパイル成功
+- Phase 3を含むScene生成成功
+- EditModeテスト: 37件中37件成功
+
+### 仕様補足
+
+Phase 2で実装したキャラクター切替の縮小演出は意図した仕様と異なる。  
+後で、全キャラクターが円周上に並び、横のキャラクターが中央へ回り込むカルーセル演出へ変更する。
+
