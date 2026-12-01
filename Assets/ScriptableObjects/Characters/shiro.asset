@@ -15,3 +15,5 @@ MonoBehaviour:
   characterId: shiro
   displayName: "\u3057\u308D"
   placeholderColor: {r: 0.92, g: 0.94, b: 0.95, a: 1}
+  portrait: {fileID: 0}
+  animatorController: {fileID: 0}

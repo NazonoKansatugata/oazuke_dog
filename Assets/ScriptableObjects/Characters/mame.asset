@@ -15,3 +15,5 @@ MonoBehaviour:
   characterId: mame
   displayName: "\u307E\u3081"
   placeholderColor: {r: 0.96, g: 0.82, b: 0.43, a: 1}
+  portrait: {fileID: 0}
+  animatorController: {fileID: 0}

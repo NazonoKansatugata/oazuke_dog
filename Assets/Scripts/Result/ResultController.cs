@@ -1,3 +1,4 @@
+using System.Collections;
 using OazukeDog.Core;
 using OazukeDog.Gameplay;
 using UnityEngine;
@@ -14,6 +15,8 @@ namespace OazukeDog.Result
         [SerializeField] private Text newRecordText;
         [SerializeField] private Button shareButton;
         [SerializeField] private string gameUrl = "";
+        [SerializeField] private RectTransform resultContent;
+        [SerializeField, Min(0.05f)] private float entranceDuration = 0.32f;
 
         private void Awake()
         {
@@ -68,6 +71,11 @@ namespace OazukeDog.Result
             {
                 newRecordText.gameObject.SetActive(scoreService.IsNewHighScore);
             }
+
+            if (resultContent != null)
+            {
+                StartCoroutine(Entrance());
+            }
         }
 
         public void ShareResult()
@@ -82,6 +90,24 @@ namespace OazukeDog.Result
             {
                 Refresh();
             }
+        }
+
+        private IEnumerator Entrance()
+        {
+            resultContent.localScale = Vector3.one * 0.86f;
+            float elapsed = 0f;
+            while (elapsed < entranceDuration)
+            {
+                elapsed += Time.unscaledDeltaTime;
+                float progress = Mathf.Clamp01(elapsed / entranceDuration);
+                float eased = 1f - Mathf.Pow(1f - progress, 3f);
+                float scale = Mathf.Lerp(0.86f, 1f, eased) +
+                    Mathf.Sin(progress * Mathf.PI) * 0.06f;
+                resultContent.localScale = Vector3.one * scale;
+                yield return null;
+            }
+
+            resultContent.localScale = Vector3.one;
         }
     }
 }

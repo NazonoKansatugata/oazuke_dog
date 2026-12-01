@@ -93,6 +93,7 @@ namespace OazukeDog.Gameplay
                     homeMarker.anchoredPosition.y);
                 snackRect.rotation = Quaternion.identity;
                 snackRect.gameObject.SetActive(true);
+                snackRect.localScale = Vector3.one;
                 currentX = snackRect.anchoredPosition.x;
             }
 
@@ -121,6 +122,10 @@ namespace OazukeDog.Gameplay
             else if (IsHeld)
             {
                 IsHeld = false;
+                if (snackRect != null)
+                {
+                    snackRect.localScale = Vector3.one;
+                }
             }
         }
 
@@ -140,6 +145,7 @@ namespace OazukeDog.Gameplay
             heldPointerId = pointerId;
             pointerYInset = snackRect.anchoredPosition.y - localY;
             currentX = snackRect.anchoredPosition.x;
+            snackRect.localScale = Vector3.one * 1.08f;
             SetStatus("奥へ近づける / 手前へ戻す");
         }
 
@@ -163,6 +169,10 @@ namespace OazukeDog.Gameplay
             }
 
             IsHeld = false;
+            if (snackRect != null)
+            {
+                snackRect.localScale = Vector3.one;
+            }
             SnackReleaseOutcome outcome = SnackMotionModel.ResolveRelease(
                 Distance,
                 releaseSuccessTolerance);
@@ -227,6 +237,7 @@ namespace OazukeDog.Gameplay
             {
                 mouthNotified = true;
                 IsHeld = false;
+                snackRect.localScale = Vector3.one;
                 ReachedMouth?.Invoke();
                 SetStatus("口の中！手前へ戻す");
                 resolveRoutine = StartCoroutine(ResolveFailure(SnackReleaseOutcome.Eaten));

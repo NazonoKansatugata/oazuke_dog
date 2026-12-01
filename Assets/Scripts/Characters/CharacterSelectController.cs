@@ -12,17 +12,20 @@ namespace OazukeDog.Characters
         [SerializeField] private InputManager inputManager;
         [SerializeField] private ScreenManager screenManager;
         [SerializeField] private CharacterDefinition[] characters;
-        [SerializeField] private Image selectionVisual;
+        [SerializeField] private Image[] selectionVisuals;
         [SerializeField] private Text selectionName;
         [SerializeField] private Image gameVisual;
         [SerializeField] private Text gameCharacterName;
-        [SerializeField, Min(0.05f)] private float switchDuration = 0.22f;
+        [SerializeField, Min(0.05f)] private float switchDuration = 0.42f;
+        [SerializeField, Min(0f)] private float carouselRadiusX = 330f;
+        [SerializeField, Min(0f)] private float carouselRadiusY = 110f;
 
         public event Action<CharacterDefinition> SelectionChanged;
         public CharacterDefinition SelectedCharacter { get; private set; }
 
         private CharacterSelectionModel selection;
         private Coroutine switchRoutine;
+        private float carouselRotation;
 
         public bool IsSwitching => switchRoutine != null;
 
@@ -30,6 +33,7 @@ namespace OazukeDog.Characters
         {
             selection = new CharacterSelectionModel(characters?.Length ?? 0);
             ApplySelectionImmediate();
+            ApplyCarouselRotation(0f);
         }
 
         private void OnEnable()
@@ -51,7 +55,7 @@ namespace OazukeDog.Characters
             {
                 StopCoroutine(switchRoutine);
                 switchRoutine = null;
-                SetSelectionScale(1f);
+                ApplyCarouselRotation(carouselRotation);
             }
         }
 
@@ -92,48 +96,53 @@ namespace OazukeDog.Characters
                 return false;
             }
 
-            switchRoutine = StartCoroutine(SwitchSelection());
+            switchRoutine = StartCoroutine(SwitchSelection(offset));
             return true;
         }
 
-        private IEnumerator SwitchSelection()
+        private IEnumerator SwitchSelection(int offset)
         {
-            float halfDuration = switchDuration * 0.5f;
-            yield return AnimateScale(1f, 0f, halfDuration);
-
-            ApplySelectionImmediate();
-
-            yield return AnimateScale(0f, 1f, halfDuration);
-            switchRoutine = null;
-        }
-
-        private IEnumerator AnimateScale(float from, float to, float duration)
-        {
-            if (selectionVisual == null)
-            {
-                yield break;
-            }
-
+            float startRotation = offset;
+            float endRotation = 0f;
             float elapsed = 0f;
-            while (elapsed < duration)
+            while (elapsed < switchDuration)
             {
                 elapsed += Time.unscaledDeltaTime;
-                float progress = Mathf.Clamp01(elapsed / duration);
-                float eased = progress * progress * (3f - 2f * progress);
-                SetSelectionScale(Mathf.Lerp(from, to, eased));
+                float progress = Mathf.Clamp01(elapsed / switchDuration);
+                float eased = 1f - Mathf.Pow(1f - progress, 3f);
+                carouselRotation = Mathf.Lerp(startRotation, endRotation, eased);
+                ApplyCarouselRotation(carouselRotation);
                 yield return null;
             }
 
-            SetSelectionScale(to);
+            carouselRotation = 0f;
+            ApplySelectionImmediate();
+            ApplyCarouselRotation(0f);
+            switchRoutine = null;
         }
 
-        private void SetSelectionScale(float horizontalScale)
+        private void ApplyCarouselRotation(float rotation)
         {
-            if (selectionVisual != null)
+            if (selectionVisuals == null || characters == null)
             {
-                Vector3 scale = selectionVisual.rectTransform.localScale;
-                scale.x = horizontalScale;
-                selectionVisual.rectTransform.localScale = scale;
+                return;
+            }
+
+            int count = Mathf.Min(selectionVisuals.Length, characters.Length);
+            for (int slot = 0; slot < count; slot++)
+            {
+                float selectedProgress = selection.SelectedIndex - rotation;
+                float angle = (slot - selectedProgress) * (Mathf.PI * 2f / count);
+                RectTransform rect = selectionVisuals[slot].rectTransform;
+                rect.anchoredPosition = new Vector2(
+                    Mathf.Sin(angle) * carouselRadiusX,
+                    -Mathf.Cos(angle) * carouselRadiusY);
+                float depth = Mathf.Cos(angle);
+                float normalizedDepth = (depth + 1f) * 0.5f;
+                float scale = Mathf.Lerp(0.72f, 1.08f, normalizedDepth);
+                rect.localScale = Vector3.one * scale;
+                selectionVisuals[slot].transform.SetSiblingIndex(
+                    Mathf.RoundToInt(normalizedDepth * 10f));
             }
         }
 
@@ -151,9 +160,17 @@ namespace OazukeDog.Characters
                 return;
             }
 
-            if (selectionVisual != null)
+            if (selectionVisuals != null)
             {
-                selectionVisual.color = SelectedCharacter.PlaceholderColor;
+                for (int i = 0; i < selectionVisuals.Length && i < characters.Length; i++)
+                {
+                    CharacterDefinition character = characters[i];
+                    if (selectionVisuals[i] != null && character != null)
+                    {
+                        selectionVisuals[i].color = character.PlaceholderColor;
+                        selectionVisuals[i].sprite = character.Portrait;
+                    }
+                }
             }
 
             if (selectionName != null)
@@ -164,6 +181,7 @@ namespace OazukeDog.Characters
             if (gameVisual != null)
             {
                 gameVisual.color = SelectedCharacter.PlaceholderColor;
+                gameVisual.sprite = SelectedCharacter.Portrait;
             }
 
             if (gameCharacterName != null)

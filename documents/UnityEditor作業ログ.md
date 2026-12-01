@@ -557,3 +557,122 @@ Animation Event導入時は、同じ到達タイミングで `LungeRoutine` の�
 - 噛みつき前の「発見・興味・食べたい・限界」は別のリアクション時間で管理。
 - 連続追撃は初段のモーション時間を使う。
 
+## 2026-12-02: Phase 7 演出・素材とキャラクターカルーセル修正
+
+### 自動で作成・変更されたもの
+
+- `Assets/Scripts/Characters/CharacterCarouselLayout.cs`
+- `Assets/Scripts/Characters/CharacterVisualPresenter.cs`
+- `Assets/Scripts/Core/ScreenPresentationController.cs`
+- CharacterDefinitionのPortrait / Animator Controller参照
+- キャラクター選択を円周カルーセルへ変更
+- 犬の危険度別色・スケール演出
+- 回避・捕獲・落下時の犬反応
+- おやつ掴み中のスケール演出
+- 画面遷移フェード
+- リザルト入場ポップ演出
+- カルーセル配置のEditModeテスト
+
+### Unity Editorで必要な操作
+
+1. Unityでプロジェクトを開く。
+2. `Assets/Scenes/MainScene.unity` を開く。
+3. CharacterSelectPanelに以下の3表示があることを確認する。
+   - `CharacterVisualMame`
+   - `CharacterVisualKuro`
+   - `CharacterVisualShiro`
+4. `Phase1Root > Managers` に以下があることを確認する。
+   - `CharacterVisualPresenter`
+   - `ScreenPresentationController`
+5. 各CharacterDefinitionで実立ち絵が完成したらPortraitへSpriteを設定する。
+6. Animator Controllerが完成したらCharacterDefinitionのAnimator Controllerへ設定する。
+7. 再生成する場合は `OazukeDog > Setup Phase 1 Scene` を実行してSceneを保存する。
+
+### Inspector設定
+
+#### CharacterSelectController
+
+- Selection Visuals: 3体分
+- Switch Duration: `0.42`
+- Carousel Radius X: `330`
+- Carousel Radius Y: `110`
+
+#### CharacterVisualPresenter
+
+- Difficulty Manager
+- Character Select Controller
+- Bite Controller
+- Snack Controller
+- Character Image
+- Reaction Duration: `0.18`
+- Shake Distance: `12`
+
+#### ScreenPresentationController
+
+- Title / CharacterSelect / Game / ResultのCanvasGroup
+- Transition Duration: `0.24`
+
+#### ResultController
+
+- Result Content
+- Entrance Duration: `0.32`
+
+### Animator / 素材設定
+
+現在の立ち絵は色付きImageの仮素材。CharacterDefinitionのPortraitへSpriteを設定すると、選択画面とゲーム画面へ反映する。
+
+Animator Controllerを導入する場合:
+
+1. キャラクターPrefabまたは表示ImageにAnimatorを追加する。
+2. CharacterDefinitionのAnimator Controllerを各キャラクターへ設定する。
+3. 実表示側で選択キャラクターに応じてAnimatorのRuntimeAnimatorControllerを差し替える。
+4. 噛みつき口到達フレームへ`OnBiteImpact` Animation Eventを追加する。
+5. コードTweenによる飛びつき距離移動とAnimator移動が二重にならないよう調整する。
+
+最低アニメーション:
+
+- Idle
+- Notice
+- Caution
+- Danger
+- BiteWindup
+- BiteLunge
+- Eat
+- ReactToDrop
+- Recover
+
+最低音素材:
+
+- 掴み
+- 成功
+- 噛みつき予兆
+- 噛みつき成立
+- 落下
+- 画面遷移
+- BGM
+
+### 確認手順
+
+1. MainSceneをPlay Modeで開始する。
+2. タイトルからキャラクター選択へ進む。
+3. 3体が中央・左右へ円周状に配置される。
+4. 左右スワイプで全キャラクターが楕円上を同時に回る。
+5. 選択キャラクターが中央・手前へ移動し、大きく表示される。
+6. ゲーム開始後、選択色・Portraitがゲーム画面へ反映される。
+7. おやつを掴むと一時的に拡大する。
+8. 危険度上昇に合わせて犬の色とスケールが変化する。
+9. 噛みつき回避・捕獲・落下時に反応演出が入る。
+10. Panel遷移時にフェードと位置移動が入る。
+11. リザルト表示時にスコア領域がポップ演出される。
+
+### 検証結果
+
+- Unity 6でコンパイル成功
+- Phase 7を含むScene生成成功
+- EditModeテスト: 99件中99件成功
+
+### 修正予約の解消
+
+Phase 2の縮小風切替は廃止した。  
+現在は「全キャラクターが円周上に並び、隣のキャラクターが中央へ回り込む」仕様の実装となっている。
+

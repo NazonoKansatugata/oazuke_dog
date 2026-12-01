@@ -45,6 +45,9 @@ namespace OazukeDog.Editor
             SaveManager saveManager = managers.AddComponent<SaveManager>();
             ScoreService scoreService = managers.AddComponent<ScoreService>();
             ResultController resultController = managers.AddComponent<ResultController>();
+            CharacterVisualPresenter visualPresenter = managers.AddComponent<CharacterVisualPresenter>();
+            ScreenPresentationController presentationController =
+                managers.AddComponent<ScreenPresentationController>();
 
             GameObject eventSystemObject = CreateChild(root, "EventSystem");
             eventSystemObject.AddComponent<EventSystem>();
@@ -78,11 +81,24 @@ namespace OazukeDog.Editor
                 "CharacterSelectPanel",
                 new Color(0.93f, 0.67f, 0.34f));
             CreateText(characterSelect, "CharacterLabel", "キャラクター選択", 68, new Vector2(0f, 320f));
-            Image selectionVisual = CreateRoundedVisual(
-                characterSelect,
-                "CharacterVisual",
-                new Vector2(0f, 30f),
-                new Color(0.96f, 0.82f, 0.43f));
+            Image[] selectionVisuals =
+            {
+                CreateRoundedVisual(
+                    characterSelect,
+                    "CharacterVisualMame",
+                    new Vector2(0f, -110f),
+                    new Color(0.96f, 0.82f, 0.43f)),
+                CreateRoundedVisual(
+                    characterSelect,
+                    "CharacterVisualKuro",
+                    new Vector2(290f, 0f),
+                    new Color(0.18f, 0.20f, 0.24f)),
+                CreateRoundedVisual(
+                    characterSelect,
+                    "CharacterVisualShiro",
+                    new Vector2(-290f, 0f),
+                    new Color(0.92f, 0.94f, 0.95f))
+            };
             Text selectionName = CreateText(
                 characterSelect,
                 "CharacterName",
@@ -230,7 +246,7 @@ namespace OazukeDog.Editor
                 inputManager,
                 screenManager,
                 CreateDefaultCharacters(),
-                selectionVisual,
+                selectionVisuals,
                 selectionName,
                 gameVisual,
                 gameCharacterName);
@@ -259,6 +275,13 @@ namespace OazukeDog.Editor
                 difficultyManager,
                 gameVisual.rectTransform,
                 attackText);
+            ConfigureVisualPresenter(
+                visualPresenter,
+                difficultyManager,
+                characterController,
+                biteController,
+                snackController,
+                gameVisual);
             ConfigureScoreService(
                 scoreService,
                 screenManager,
@@ -272,7 +295,15 @@ namespace OazukeDog.Editor
                 finalScoreText,
                 highScoreText,
                 newRecordText,
-                shareButton);
+                shareButton,
+                result.GetComponent<RectTransform>());
+            ConfigureScreenPresentation(
+                presentationController,
+                screenManager,
+                title,
+                characterSelect,
+                game,
+                result);
 
             title.SetActive(true);
             characterSelect.SetActive(false);
@@ -291,7 +322,7 @@ namespace OazukeDog.Editor
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
             Selection.activeGameObject = root;
-            Debug.Log("Phase 1 through Phase 6 scene setup completed.");
+            Debug.Log("Phase 1 through Phase 7 scene setup completed.");
         }
 
         private static Scene LoadScene()
@@ -382,7 +413,7 @@ namespace OazukeDog.Editor
             InputManager inputManager,
             ScreenManager screenManager,
             CharacterDefinition[] characters,
-            Image selectionVisual,
+            Image[] selectionVisuals,
             Text selectionName,
             Image gameVisual,
             Text gameCharacterName)
@@ -397,7 +428,12 @@ namespace OazukeDog.Editor
                 definitions.GetArrayElementAtIndex(i).objectReferenceValue = characters[i];
             }
 
-            serialized.FindProperty("selectionVisual").objectReferenceValue = selectionVisual;
+            SerializedProperty visuals = serialized.FindProperty("selectionVisuals");
+            visuals.arraySize = selectionVisuals.Length;
+            for (int i = 0; i < selectionVisuals.Length; i++)
+            {
+                visuals.GetArrayElementAtIndex(i).objectReferenceValue = selectionVisuals[i];
+            }
             serialized.FindProperty("selectionName").objectReferenceValue = selectionName;
             serialized.FindProperty("gameVisual").objectReferenceValue = gameVisual;
             serialized.FindProperty("gameCharacterName").objectReferenceValue = gameCharacterName;
@@ -519,7 +555,8 @@ namespace OazukeDog.Editor
             Text finalScoreText,
             Text highScoreText,
             Text newRecordText,
-            Button shareButton)
+            Button shareButton,
+            RectTransform resultContent)
         {
             SerializedObject serialized = new SerializedObject(controller);
             serialized.FindProperty("screenManager").objectReferenceValue = screenManager;
@@ -528,6 +565,60 @@ namespace OazukeDog.Editor
             serialized.FindProperty("highScoreText").objectReferenceValue = highScoreText;
             serialized.FindProperty("newRecordText").objectReferenceValue = newRecordText;
             serialized.FindProperty("shareButton").objectReferenceValue = shareButton;
+            serialized.FindProperty("resultContent").objectReferenceValue = resultContent;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void ConfigureVisualPresenter(
+            CharacterVisualPresenter presenter,
+            DifficultyManager difficultyManager,
+            CharacterSelectController characterSelectController,
+            CharacterBiteController biteController,
+            SnackController snackController,
+            Image characterImage)
+        {
+            SerializedObject serialized = new SerializedObject(presenter);
+            serialized.FindProperty("difficultyManager").objectReferenceValue = difficultyManager;
+            serialized.FindProperty("characterSelectController").objectReferenceValue = characterSelectController;
+            serialized.FindProperty("biteController").objectReferenceValue = biteController;
+            serialized.FindProperty("snackController").objectReferenceValue = snackController;
+            serialized.FindProperty("characterImage").objectReferenceValue = characterImage;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void ConfigureScreenPresentation(
+            ScreenPresentationController presentationController,
+            ScreenManager screenManager,
+            GameObject title,
+            GameObject characterSelect,
+            GameObject game,
+            GameObject result)
+        {
+            GameObject[] panels = { title, characterSelect, game, result };
+            ScreenId[] ids =
+            {
+                ScreenId.Title,
+                ScreenId.CharacterSelect,
+                ScreenId.Game,
+                ScreenId.Result
+            };
+            SerializedObject serialized = new SerializedObject(presentationController);
+            serialized.FindProperty("screenManager").objectReferenceValue = screenManager;
+            SerializedProperty bindings = serialized.FindProperty("panels");
+            bindings.arraySize = panels.Length;
+            for (int i = 0; i < panels.Length; i++)
+            {
+                CanvasGroup group = panels[i].GetComponent<CanvasGroup>();
+                if (group == null)
+                {
+                    group = panels[i].AddComponent<CanvasGroup>();
+                }
+
+                SerializedProperty binding = bindings.GetArrayElementAtIndex(i);
+                binding.FindPropertyRelative("screen").enumValueIndex = (int)ids[i];
+                binding.FindPropertyRelative("group").objectReferenceValue = group;
+            }
+
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 

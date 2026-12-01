@@ -15,3 +15,5 @@ MonoBehaviour:
   characterId: kuro
   displayName: "\u304F\u308D"
   placeholderColor: {r: 0.18, g: 0.2, b: 0.24, a: 1}
+  portrait: {fileID: 0}
+  animatorController: {fileID: 0}
