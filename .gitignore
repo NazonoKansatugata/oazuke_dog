@@ -1,0 +1,64 @@
+# Unity generated folders
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+
+# Unity generated files
+*.csproj
+*.sln
+*.suo
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+*.unityproj
+*.orig
+*.log
+sysinfo.txt
+
+# IDE generated files
+/.idea/
+/.vs/
+/.vscode/
+/.fleet/
+*.swp
+*.swo
+*~
+
+# Crash reports and profiling data
+crashlytics-build.properties
+initpdb/
+*.symbols.zip
+*.profiler
+
+# Mobile build output
+*.apk
+*.aab
+*.ipa
+*.app
+
+# Addressables and Asset Bundle output
+/[Aa]ssets/[Aa]ddressable[Aa]ssets[Dd]ata/*/*.bin*
+/[Aa]ssets/[Ss]treaming[Aa]ssets/aa/
+/[Aa]ssets/[Aa]sset[Ss]tore[Tt]ools*
+/[Ss]erver[Dd]ata/
+
+# Platform generated files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Keep Unity source folders, documents, and metadata tracked.
+# Do not ignore Assets or its .meta files.
+
